@@ -1,0 +1,54 @@
+version: "3.9"
+
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:latest
+    command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-inMemory"]
+    ports:
+      - "8001:8000"
+    restart: unless-stopped
+
+  dynamodb-init:
+    build: .
+    command: ["python", "-m", "app.db.init_dynamo"]
+    env_file:
+      - .env
+    environment:
+      AWS_REGION: ${AWS_REGION}
+      DYNAMODB_TABLE_NAME: ${DYNAMODB_TABLE_NAME}
+      DYNAMODB_ENDPOINT_URL: ${DYNAMODB_ENDPOINT_URL}
+    depends_on:
+      - dynamodb
+    restart: "no"
+
+  api:
+    build: .
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      AWS_REGION: ${AWS_REGION}
+      DYNAMODB_TABLE_NAME: ${DYNAMODB_TABLE_NAME}
+      DYNAMODB_ENDPOINT_URL: ${DYNAMODB_ENDPOINT_URL}
+      BASE_URL: ${BASE_URL}
+    restart: unless-stopped
+    depends_on:
+      - dynamodb
+      - dynamodb-init
+    develop:
+      watch:
+        - action: sync
+          path: ./app
+          target: /app/app
+        - action: rebuild
+          path: ./requirements.txt
+        - action: rebuild
+          path: ./Dockerfile
+        - action: rebuild
+          path: ./.env
+        - action: rebuild
+          path: ./.env.example
+        - action: rebuild
+          path: ./docker-compose.yml
