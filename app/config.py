@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     DYNAMODB_TABLE_NAME: str = "url-shortener"
     DYNAMODB_ENDPOINT_URL: str | None = None
     BASE_URL: str = "http://localhost:8000"
-    RATE_LIMIT_CREATE: str = "10/minute"
+    RATE_LIMIT_CREATE: str = "100/minute"
     ENV: str = "LOCAL"
 
     model_config = SettingsConfigDict(

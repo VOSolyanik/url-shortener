@@ -46,7 +46,7 @@ The API will be available at `http://localhost:8000`.
 - `DYNAMODB_TABLE_NAME`: DynamoDB table name (default `url-shortener`).
 - `DYNAMODB_ENDPOINT_URL`: Optional DynamoDB endpoint URL (use for DynamoDB Local).
 - `BASE_URL`: Base URL used to build short URLs.
-- `RATE_LIMIT_CREATE`: Rate limit for `POST /urls` (example `10/minute`).
+- `RATE_LIMIT_CREATE`: Rate limit for `POST /urls` (example `100/minute`).
 - `ENV`: Runtime environment (`PRD` disables Swagger/OpenAPI docs; other values keep docs enabled).
 
 ## DynamoDB table setup
@@ -111,3 +111,21 @@ docker push <account-id>.dkr.ecr.<region>.amazonaws.com/url-shortener:latest
 
 - Enable Cost Explorer
 - Create Budgets and capture screenshots for documentation
+
+## AWS Console deployment steps (learning project)
+
+1. Create a VPC with public and private subnets, attach an internet gateway, and configure route tables.
+2. Create VPC endpoints (ECR API, ECR DKR, CloudWatch Logs, DynamoDB, S3) so private tasks can pull images and send logs without NAT.
+3. Create security groups:
+   - ALB SG: allow inbound HTTP 80 from 0.0.0.0/0
+   - ECS SG: allow inbound 8000 from ALB SG
+4. Create IAM roles:
+   - ECS task execution role (AmazonECSTaskExecutionRolePolicy)
+   - ECS task role with DynamoDB permissions
+5. Create the DynamoDB table `url-shortener` (on-demand, PK `short_code`).
+6. Build and push the container image to ECR.
+7. Create an ECS cluster, task definition, and service (Fargate, awsvpc, private subnets).
+8. Create an ALB, target group, and listener (HTTP 80 -> target group port 8000).
+9. Create a CloudWatch log group (e.g. `/ecs/url-shortener`) and configure the task log driver.
+10. Create CloudWatch alarms for CPU and Memory, configure SNS notifications.
+11. Enable Cost Explorer and create a Budget for cost control evidence.
